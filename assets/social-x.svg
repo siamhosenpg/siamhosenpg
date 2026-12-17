@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 92" width="96" height="92" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">
+<style>.edge{stroke-dasharray:12 88;animation:edge 6s linear infinite}@keyframes edge{to{stroke-dashoffset:-100}}
+.f{animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<path d="M24 1H95V68L72 91H1V24Z" fill="#020806" stroke="#12452c" stroke-width="2"/>
+<g class="f" style="animation-delay:0.8999999999999999s"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z" fill="#00ff9c" transform="translate(30 18) scale(1.500)"/></g><text x="48" y="76" font-size="11" fill="#d6ffe9" text-anchor="middle">Twitter</text><path d="M24 1H95V68L72 91H1V24Z" class="edge" pathLength="100" fill="none" stroke="#00ff9c" stroke-width="2"/></svg>

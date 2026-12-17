@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 92" width="96" height="92" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">
+<style>.edge{stroke-dasharray:12 88;animation:edge 6s linear infinite}@keyframes edge{to{stroke-dashoffset:-100}}
+.f{animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<path d="M24 1H95V68L72 91H1V24Z" fill="#020806" stroke="#12452c" stroke-width="2"/>
+<g class="f" style="animation-delay:0.0s"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" fill="#00ff9c" transform="translate(30 18) scale(1.500)"/></g><text x="48" y="76" font-size="11" fill="#d6ffe9" text-anchor="middle">Facebook</text><path d="M24 1H95V68L72 91H1V24Z" class="edge" pathLength="100" fill="none" stroke="#00ff9c" stroke-width="2"/></svg>

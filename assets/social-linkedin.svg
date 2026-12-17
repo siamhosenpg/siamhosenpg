@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 92" width="96" height="92" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace">
+<style>.edge{stroke-dasharray:12 88;animation:edge 6s linear infinite}@keyframes edge{to{stroke-dashoffset:-100}}
+.f{animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
+<path d="M24 1H95V68L72 91H1V24Z" fill="#020806" stroke="#12452c" stroke-width="2"/>
+<g class="f" style="animation-delay:1.2s"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" fill="#00ff9c" transform="translate(30 18) scale(1.500)"/></g><text x="48" y="76" font-size="11" fill="#d6ffe9" text-anchor="middle">LinkedIn</text><path d="M24 1H95V68L72 91H1V24Z" class="edge" pathLength="100" fill="none" stroke="#00ff9c" stroke-width="2"/></svg>

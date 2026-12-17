@@ -3,8 +3,10 @@ import base64, io, re, shutil, datetime as dt, json, os, random, sys, urllib.par
 from html import escape
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
-BG, PANEL, LINE = "#020806", "#06140d", "#12452c"
-NEON, MID, PALE, DIM = "#00ff9c", "#12b76a", "#d6ffe9", "#5f9c7d"
+# ---------- fire theme colors ----------
+BG, PANEL, LINE = "#0a0402", "#170a04", "#4a1f0a"
+NEON, MID, PALE, DIM = "#ff7a00", "#e2520c", "#ffe8cc", "#b57a5a"
+HEAT = ["#221008", "#5a1a05", "#a33208", "#e2520c", "#ffc400"]
 FONT = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 W = 900
 random.seed(7)
@@ -20,20 +22,18 @@ def text(x, y, s, size=16, fill=PALE, extra=""):
 def cut(s, n):
     return s if len(s) <= n else s[: n - 1] + "…"
 
-def cutbox(x, y, w, h, c, extra):
-    return f'<path d="M{x+c} {y}H{x+w}V{y+h-c}L{x+w-c} {y+h}H{x}V{y+c}Z" {extra}/>'
-
 def icon(name, x, y, size, fill=NEON):
     d = ICONS.get(name)
     if not d:
         return f'<rect x="{x}" y="{y}" width="{size}" height="{size}" fill="none" stroke="{fill}" stroke-width="2"/>'
     return f'<path d="{d}" fill="{fill}" transform="translate({x} {y}) scale({size/24:.3f})"/>'
 
-LIGHT = {PALE: "#0b2e1f", NEON: "#00854f", MID: "#0b7a49", DIM: "#4a6b5b", LINE: "#c4e4d4", PANEL: "#e9f5ee",
-         "#0a1f14": "#e3f1e9", "#0b5a37": "#a5e4c3", "#0f8a54": "#55c992", "#ffffff": "#00452a"}
+# colors used on GitHub's light theme
+LIGHT = {PALE: "#3a1400", NEON: "#d35400", MID: "#b34700", DIM: "#7a5544", LINE: "#f3d3bd", PANEL: "#fbeee4",
+         HEAT[0]: "#fbe9de", HEAT[1]: "#ffd0a8", HEAT[2]: "#ff9d55", HEAT[4]: "#a93200", "#ffffff": "#7a1f00"}
 
 def title(s, note=""):
-    """Section heading with a thin divider and a light running along it. No box."""
+    """Section heading with a thin divider and a light running along it."""
     return (f'<rect x="20" y="4" width="860" height="1" fill="{LINE}"/><rect class="run" x="20" y="3" width="120" height="3" fill="{NEON}"/>'
             + text(20, 50, s, 26, PALE, 'font-weight="700"') + (text(880, 49, note, 13, DIM, 'text-anchor="end"') if note else ""))
 
@@ -110,28 +110,33 @@ def load_photo(cols, rows):
     gray = gray.point(lambda v: round(255 * min(1, max(0, (v - 20) / 225)) ** 1.25))
     return gray.load(), alpha.resize(size, Image.LANCZOS).load()
 
+def hexc(r, g, b):
+    return "#%02x%02x%02x" % (int(r), int(g), int(b))
+
 def hero():
     cols, rows, cw, rh, ox, oy = 112, 84, 4.2, 5.85, 8, 44
     px, al = load_photo(cols, rows)
-    shades = ["#%02x%02x%02x" % (0, 58 + i * 197 // 15, 36 + i * 134 // 15) for i in range(16)]
+    steps = [i / 15 for i in range(16)]
+    # dark red -> orange -> yellow
+    shades = [hexc(min(255, 80 + t * 340), t ** 1.5 * 220, t ** 4 * 120) for t in steps]
     body, sparks = [], []
     for r in range(rows):
-        for c0 in (0,):
-            runs = []
-            for c in range(cols):
-                if al[c, r] < 110:
-                    lvl, ch = -1, " "
-                else:
-                    lvl, ch = min(15, int(px[c, r] / 16)), random.choice("01")
-                    if lvl > 6 and random.random() < 0.012:
-                        sparks.append(f'<text class="s" style="animation-delay:-{random.random()*3:.2f}s" x="{ox+c*cw:.1f}" y="{oy+r*rh:.1f}" fill="#ffffff">{random.choice("01")}</text>')
-                if runs and runs[-1][0] == lvl:
-                    runs[-1][1] += ch
-                else:
-                    runs.append([lvl, ch])
-            if any(l >= 0 for l, _ in runs):
-                spans = "".join(f'<tspan fill="{shades[max(l,0)]}">{t}</tspan>' for l, t in runs)
-                body.append(f'<text xml:space="preserve" x="{ox}" y="{oy+r*rh:.1f}" textLength="{cols*cw:.1f}" lengthAdjust="spacing">{spans}</text>')
+        runs = []
+        for c in range(cols):
+            if al[c, r] < 110:
+                lvl, ch = -1, " "
+            else:
+                lvl, ch = min(15, int(px[c, r] / 16)), random.choice("01")
+                if lvl > 6 and random.random() < 0.012:
+                    sparks.append(f'<text class="s" style="animation-delay:-{random.random()*3:.2f}s" x="{ox+c*cw:.1f}" y="{oy+r*rh:.1f}" fill="#ffffff">{random.choice("01")}</text>')
+            if runs and runs[-1][0] == lvl:
+                runs[-1][1] += ch
+            else:
+                runs.append([lvl, ch])
+        if any(l >= 0 for l, _ in runs):
+            spans = "".join(f'<tspan fill="{shades[max(l,0)]}">{t}</tspan>' for l, t in runs)
+            body.append(f'<text xml:space="preserve" x="{ox}" y="{oy+r*rh:.1f}" textLength="{cols*cw:.1f}" lengthAdjust="spacing">{spans}</text>')
+
     def tone_uri(color):
         tone = Image.new("RGBA", (cols, rows), (0, 0, 0, 0))
         for r in range(rows):
@@ -142,10 +147,10 @@ def hero():
         tone.save(buf, "PNG")
         return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
-    dark_uri = tone_uri(lambda t: (0, int(12 + 200 * t), int(8 + 120 * t)))
-    swaps = {dark_uri: tone_uri(lambda t: (int(190 * t), int(55 + 190 * t), int(33 + 185 * t)))}
-    for i, shade in enumerate(shades):
-        swaps[shade] = "#%02x%02x%02x" % (0, 40 + i * 150 // 15, 24 + i * 100 // 15)
+    dark_uri = tone_uri(lambda t: (int(12 + 230 * t), int(150 * t * t), int(40 * t ** 3)))
+    swaps = {dark_uri: tone_uri(lambda t: (int(70 + 185 * t), int(15 + 200 * t), int(180 * t)))}
+    for shade, t in zip(shades, steps):
+        swaps[shade] = hexc(80 + t * 160, 10 + t * 120, 0)
     under = (f'<image x="{ox}" y="{oy-rh*0.8:.1f}" width="{cols*cw:.1f}" height="{rows*rh:.1f}" preserveAspectRatio="none" opacity=".6" '
              f'style="image-rendering:pixelated" href="{dark_uri}"/>')
     rain = []
@@ -167,7 +172,6 @@ def hero():
     info.append(text(X, y, f"github.com/{USER}", 15, MID) + f'<rect class="c" x="{X+(len(USER)+11)*9.1:.0f}" y="{y-13}" width="8" height="17" fill="{NEON}"/>')
     css = """.r{animation:fall linear infinite}@keyframes fall{from{transform:translateY(-230px)}to{transform:translateY(540px)}}
 .s{opacity:0;animation:spark 3s steps(1) infinite}@keyframes spark{0%,12%{opacity:1}13%,100%{opacity:0}}
-.scan{animation:scan 4.5s linear infinite}@keyframes scan{from{transform:translateY(-70px)}to{transform:translateY(540px)}}
 .g{opacity:0;animation:glitch 6s steps(1) infinite}@keyframes glitch{0%,92%{opacity:0;transform:none}93%{opacity:.8;transform:translate(-8px,2px)}95%{opacity:.8;transform:translate(7px,-2px)}97%,100%{opacity:0}}
 .t{animation:in .8s ease-out both}@keyframes in{from{opacity:0;transform:translateX(24px)}}
 .sw{animation:sw 3s ease-in-out infinite alternate}@keyframes sw{to{transform:translateX(280px)}}
@@ -233,11 +237,10 @@ def activity(d):
     days = d["days"]
     lead = (days[0][0].weekday() + 1) % 7      # weeks start on Sunday
     top = max([c for _, c in days] + [1])
-    shades = ["#0a1f14", "#0b5a37", "#0f8a54", "#12b76a", "#00ff9c"]
     for i, (_, c) in enumerate(days):
         col, row = divmod(i + lead, 7)
         lvl = 0 if not c else min(4, 1 + int(c / top * 3.999))
-        body.append(f'<rect class="d" style="animation-delay:{col*0.06+row*0.03:.2f}s" x="{30+col*15.8:.1f}" y="{160+row*15.8:.1f}" width="12" height="12" fill="{shades[lvl]}"/>')
+        body.append(f'<rect class="d" style="animation-delay:{col*0.06+row*0.03:.2f}s" x="{30+col*15.8:.1f}" y="{160+row*15.8:.1f}" width="12" height="12" fill="{HEAT[lvl]}"/>')
     total = sum(d["langs"].values()) or 1
     top5 = sorted(d["langs"].items(), key=lambda kv: -kv[1])[:5]
     body.append(text(30, 304, "Most used languages", 15, DIM))

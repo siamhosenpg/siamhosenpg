@@ -1,5 +1,5 @@
 """Builds the animated SVGs and README.md. Run: python generate.py [--demo]"""
-import base64, io, datetime as dt, json, os, random, sys, urllib.parse, urllib.request
+import base64, io, re, shutil, datetime as dt, json, os, random, sys, urllib.parse, urllib.request
 from html import escape
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
@@ -29,20 +29,24 @@ def icon(name, x, y, size, fill=NEON):
         return f'<rect x="{x}" y="{y}" width="{size}" height="{size}" fill="none" stroke="{fill}" stroke-width="2"/>'
     return f'<path d="{d}" fill="{fill}" transform="translate({x} {y}) scale({size/24:.3f})"/>'
 
-def title(s, note=""):
-    return (f'<path d="M30 26h8v26h-8z" fill="{NEON}"/>' + text(50, 47, s, 24, PALE, 'font-weight="700"')
-            + (text(870, 46, note, 13, DIM, 'text-anchor="end"') if note else ""))
+LIGHT = {PALE: "#0b2e1f", NEON: "#00854f", MID: "#0b7a49", DIM: "#4a6b5b", LINE: "#c4e4d4", PANEL: "#e9f5ee",
+         "#0a1f14": "#e3f1e9", "#0b5a37": "#a5e4c3", "#0f8a54": "#55c992", "#ffffff": "#00452a"}
 
-def svg(name, h, body, css="", w=W):
-    frame = cutbox(1, 1, w-2, h-2, min(26, h//4), f'fill="{BG}" stroke="{LINE}" stroke-width="2"')
-    edge = (cutbox(1, 1, w-2, h-2, min(26, h//4), f'class="edge" pathLength="100" fill="none" stroke="{NEON}" stroke-width="2"'))
+def title(s, note=""):
+    """Section heading with a thin divider and a light running along it. No box."""
+    return (f'<rect x="20" y="4" width="860" height="1" fill="{LINE}"/><rect class="run" x="20" y="3" width="120" height="3" fill="{NEON}"/>'
+            + text(20, 50, s, 26, PALE, 'font-weight="700"') + (text(880, 49, note, 13, DIM, 'text-anchor="end"') if note else ""))
+
+def svg(name, h, body, css="", w=W, swaps=None):
     out = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="{FONT}">
-<style>.edge{{stroke-dasharray:12 88;animation:edge 6s linear infinite}}@keyframes edge{{to{{stroke-dashoffset:-100}}}}
+<style>.run{{animation:run 5s ease-in-out infinite alternate}}@keyframes run{{to{{transform:translateX(740px)}}}}
 {css}
 @media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}</style>
-{frame}
-{body}{edge}</svg>'''
-    open(f"assets/{name}.svg", "w", encoding="utf-8").write(out)
+{body}</svg>'''
+    colors = {**LIGHT, **(swaps or {})}
+    light = re.sub("|".join(map(re.escape, colors)), lambda m: colors[m.group()], out)
+    for suffix, data in (("", out), ("-light", light)):
+        open(f"assets/{name}{suffix}.svg", "w", encoding="utf-8").write(data)
 
 # ---------- data ----------
 def api(url, body=None):
@@ -57,7 +61,9 @@ def demo_data():
     days = [(today - dt.timedelta(d), random.choice([0, 0, 1, 2, 3, 5, 8])) for d in range(370, -1, -1)]
     msgs = ["feat: add email OTP login", "fix: token refresh on mobile", "ui: dark mode for dashboard",
             "refactor: split auth routes", "docs: update setup guide"]
-    return {"days": days, "total": sum(c for _, c in days), "repos": 12, "stars": 8, "followers": 15,
+    pinned = [{"name": f"demo-project-{i}", "desc": "Sample description of a pinned repository.", "url": "https://github.com",
+               "stars": 3 - i, "forks": 1, "lang": lang} for i, lang in enumerate(["TypeScript", "JavaScript", "Python"])]
+    return {"pinned": pinned, "days": days, "total": sum(c for _, c in days), "repos": 12, "stars": 8, "followers": 15,
             "langs": {"JavaScript": 48, "TypeScript": 30, "Python": 14, "CSS": 8},
             "commits": [("a1b2c3d", m, "demo-project", str(today - dt.timedelta(i))) for i, m in enumerate(msgs)]}
 
@@ -65,6 +71,7 @@ def live_data():
     q = '''query($u:String!){user(login:$u){followers{totalCount}
       repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC,orderBy:{field:PUSHED_AT,direction:DESC}){
         totalCount nodes{stargazerCount languages(first:8,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}
+      pinnedItems(first:6,types:REPOSITORY){nodes{... on Repository{name description url stargazerCount forkCount primaryLanguage{name}}}}
       contributionsCollection{contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}}}'''
     res = api("https://api.github.com/graphql", {"query": q, "variables": {"u": USER}})
     if res.get("errors"):
@@ -80,7 +87,9 @@ def live_data():
         {"q": f"author:{USER}", "sort": "author-date", "order": "desc", "per_page": 6}))
     commits = [(i["sha"][:7], (i["commit"]["message"].splitlines() or [""])[0], i["repository"]["name"],
                 i["commit"]["author"]["date"][:10]) for i in found["items"]]
-    return {"days": [(dt.date.fromisoformat(d["date"]), d["contributionCount"]) for w in cal["weeks"] for d in w["contributionDays"]],
+    pinned = [{"name": p["name"], "desc": p["description"] or "", "url": p["url"], "stars": p["stargazerCount"],
+               "forks": p["forkCount"], "lang": (p["primaryLanguage"] or {}).get("name", "")} for p in u["pinnedItems"]["nodes"] if p]
+    return {"pinned": pinned, "days": [(dt.date.fromisoformat(d["date"]), d["contributionCount"]) for w in cal["weeks"] for d in w["contributionDays"]],
             "total": cal["totalContributions"], "repos": u["repositories"]["totalCount"], "stars": stars,
             "followers": u["followers"]["totalCount"], "langs": langs, "commits": commits}
 
@@ -123,16 +132,22 @@ def hero():
             if any(l >= 0 for l, _ in runs):
                 spans = "".join(f'<tspan fill="{shades[max(l,0)]}">{t}</tspan>' for l, t in runs)
                 body.append(f'<text xml:space="preserve" x="{ox}" y="{oy+r*rh:.1f}" textLength="{cols*cw:.1f}" lengthAdjust="spacing">{spans}</text>')
-    tone = Image.new("RGBA", (cols, rows), (0, 0, 0, 0))
-    for r in range(rows):
-        for c in range(cols):
-            if al[c, r] >= 110:
-                v = px[c, r]
-                tone.putpixel((c, r), (0, 12 + v * 200 // 255, 8 + v * 120 // 255, 255))
-    buf = io.BytesIO()
-    tone.save(buf, "PNG")
+    def tone_uri(color):
+        tone = Image.new("RGBA", (cols, rows), (0, 0, 0, 0))
+        for r in range(rows):
+            for c in range(cols):
+                if al[c, r] >= 110:
+                    tone.putpixel((c, r), color(px[c, r] / 255) + (255,))
+        buf = io.BytesIO()
+        tone.save(buf, "PNG")
+        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    dark_uri = tone_uri(lambda t: (0, int(12 + 200 * t), int(8 + 120 * t)))
+    swaps = {dark_uri: tone_uri(lambda t: (int(190 * t), int(55 + 190 * t), int(33 + 185 * t)))}
+    for i, shade in enumerate(shades):
+        swaps[shade] = "#%02x%02x%02x" % (0, 40 + i * 150 // 15, 24 + i * 100 // 15)
     under = (f'<image x="{ox}" y="{oy-rh*0.8:.1f}" width="{cols*cw:.1f}" height="{rows*rh:.1f}" preserveAspectRatio="none" opacity=".6" '
-             f'style="image-rendering:pixelated" href="data:image/png;base64,{base64.b64encode(buf.getvalue()).decode()}"/>')
+             f'style="image-rendering:pixelated" href="{dark_uri}"/>')
     rain = []
     for i in range(36):
         x, dur = 14 + i * 25, random.uniform(5, 12)
@@ -157,11 +172,10 @@ def hero():
 .t{animation:in .8s ease-out both}@keyframes in{from{opacity:0;transform:translateX(24px)}}
 .sw{animation:sw 3s ease-in-out infinite alternate}@keyframes sw{to{transform:translateX(280px)}}
 .c{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}"""
-    svg("hero", 536, f'''<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{NEON}" stop-opacity="0"/>
-<stop offset="1" stop-color="{NEON}" stop-opacity=".2"/></linearGradient><clipPath id="k"><rect x="2" y="2" width="896" height="532"/></clipPath></defs>
-<g clip-path="url(#k)"><g font-size="13" fill="{MID}" opacity=".16">{"".join(rain)}</g>
-{under}<g font-size="7" font-weight="700">{"".join(body)}{"".join(sparks)}</g>
-<rect class="scan" x="2" y="0" width="480" height="70" fill="url(#b)"/></g>{"".join(info)}''', css)
+    svg("hero", 536, f'''<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".25" stop-color="#fff"/>
+<stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="m"><rect width="900" height="536" fill="url(#f)"/></mask></defs>
+<g mask="url(#m)"><g font-size="13" fill="{MID}" opacity=".16">{"".join(rain)}</g></g>
+{under}<g font-size="7" font-weight="700">{"".join(body)}{"".join(sparks)}</g>{"".join(info)}''', css, swaps=swaps)
 
 # ---------- tech stack ----------
 ICON_OF = {"JavaScript": "javascript", "TypeScript": "typescript", "Python": "python", "HTML": "html5", "CSS": "css3",
@@ -175,16 +189,14 @@ def stack():
     body = [title("Tech stack")]
     for n, (item, group) in enumerate(items):
         row, col = divmod(n, per)
-        x, y = 30 + col * (tw + gap), 74 + row * (th + gap)
+        x, y = 30 + col * (tw + gap), 80 + row * (th + gap)
         delay = f"animation-delay:{n*0.22:.2f}s"
-        body.append(cutbox(x, y, tw, th, 16, f'fill="{PANEL}" stroke="{LINE}"')
-                    + cutbox(x, y, tw, th, 16, f'class="p" style="{delay}" fill="none" stroke="{NEON}" stroke-width="2"')
-                    + f'<g class="f" style="{delay}">{icon(ICON_OF.get(item, ""), x+tw/2-20, y+18, 40)}</g>'
+        body.append(f'<g class="f" style="{delay}">{icon(ICON_OF.get(item, ""), x+tw/2-22, y+14, 44)}</g>'
                     + text(x + tw/2, y + 82, item, 14, PALE, 'text-anchor="middle"')
-                    + text(x + tw/2, y + 98, group, 10, DIM, 'text-anchor="middle"'))
+                    + f'<rect class="p" style="{delay}" x="{x+tw/2-20}" y="{y+92}" width="40" height="3" fill="{NEON}"/>')
     rows = (len(items) + per - 1) // per
     cyc = max(4, len(items) * 0.22 + 1)
-    svg("stack", 74 + rows * (th + gap) + 16, "".join(body),
+    svg("stack", 80 + rows * (th + gap) + 10, "".join(body),
         ".p{opacity:0;animation:pulse %.1fs infinite}@keyframes pulse{0%%,100%%{opacity:0}6%%{opacity:1}14%%{opacity:0}}"
         ".f{animation:float %.1fs ease-in-out infinite}@keyframes float{0%%,14%%,100%%{transform:none}7%%{transform:translateY(-7px)}}" % (cyc, cyc))
 
@@ -216,8 +228,7 @@ def activity(d):
     for i, (v, label) in enumerate([(d["total"], "contributions"), (current, "day streak"), (best, "best streak"),
                                     (d["repos"], "public repos"), (d["stars"], "stars"), (d["followers"], "followers")]):
         x = 30 + i * 142
-        body.append(cutbox(x, 66, 130, 72, 14, f'fill="{PANEL}" stroke="{LINE}"')
-                    + text(x+65, 103, f"{v:,}", 28, NEON, 'font-weight="700" text-anchor="middle"')
+        body.append(text(x+65, 103, f"{v:,}", 28, NEON, 'font-weight="700" text-anchor="middle"')
                     + text(x+65, 125, label, 11, DIM, 'text-anchor="middle"'))
     days = d["days"]
     lead = (days[0][0].weekday() + 1) % 7      # weeks start on Sunday
@@ -248,18 +259,37 @@ def social_icons():
             + text(48, 76, label, 11, PALE, 'text-anchor="middle"'),
             ".f{animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-5px)}}", w=96)
 
-def readme():
-    icons = []
-    for key, label in SOCIALS:
-        url = CFG["socials"].get(key, "").strip()
-        tag = f'<img src="assets/social-{key}.svg" width="88" alt="{label}"/>'
-        icons.append(f'<a href="{escape(url)}">{tag}</a>' if url else tag)
-    img = lambda f, alt: f'<img src="assets/{f}.svg" width="100%" alt="{alt}"/>'
-    open("README.md", "w", encoding="utf-8").write(
-        f'<div align="center">\n\n{img("hero", escape(CFG["name"] + ", " + CFG["role"]))}\n\n' + "\n".join(icons)
-        + f'\n\n{img("stack", "Tech stack")}\n\n{img("commits", "Latest commits")}\n\n{img("activity", "GitHub activity")}\n\n</div>\n')
+def pinned(d):
+    svg("pinned-title", 70, title("Pinned repositories"))
+    for n, p in enumerate(d["pinned"]):
+        meta = "   ".join(x for x in (p["lang"], f'★ {p["stars"]}', f'forks {p["forks"]}') if x)
+        svg(f"pin-{n}", 84,
+            f'<g class="in" style="animation-delay:{n*0.3}s">{icon("github", 24, 18, 26)}'
+            + text(68, 34, cut(p["name"], 40), 19, NEON, 'font-weight="700"')
+            + text(68, 60, cut(p["desc"] or "No description", 66), 13, DIM)
+            + text(880, 34, meta, 13, PALE, 'text-anchor="end" xml:space="preserve"') + "</g>"
+            + f'<rect x="68" y="80" width="812" height="1" fill="{LINE}"/>',
+            ".in{animation:in .9s ease-out both}@keyframes in{from{opacity:0;transform:translateX(-30px)}}")
 
-os.makedirs("assets", exist_ok=True)
+def pic(name, alt, width="100%"):
+    return (f'<picture><source media="(prefers-color-scheme: dark)" srcset="assets/{name}.svg"/>'
+            f'<img src="assets/{name}-light.svg" width="{width}" alt="{escape(alt)}"/></picture>')
+
+def link(url, inner):
+    return f'<a href="{escape(url)}">{inner}</a>' if url else inner
+
+def readme(d):
+    parts = [pic("hero", CFG["name"] + ", " + CFG["role"]),
+             "".join(link(CFG["socials"].get(k, "").strip(), pic(f"social-{k}", label, "88")) for k, label in SOCIALS),
+             pic("stack", "Tech stack")]
+    if d["pinned"]:
+        parts.append(pic("pinned-title", "Pinned repositories"))
+        parts += [link(p["url"], pic(f"pin-{n}", p["name"])) for n, p in enumerate(d["pinned"])]
+    parts += [pic("commits", "Latest commits"), pic("activity", "GitHub activity")]
+    open("README.md", "w", encoding="utf-8").write('<div align="center">\n\n' + "\n\n".join(parts) + "\n\n</div>\n")
+
+shutil.rmtree("assets", ignore_errors=True)
+os.makedirs("assets")
 data = demo_data() if DEMO else live_data()
-hero(); social_icons(); stack(); commits(data); activity(data); readme()
+hero(); social_icons(); stack(); pinned(data); commits(data); activity(data); readme(data)
 print("done")

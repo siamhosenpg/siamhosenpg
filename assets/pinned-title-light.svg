@@ -2,4 +2,4 @@
 <style>.run{animation:run 5s ease-in-out infinite alternate}@keyframes run{to{transform:translateX(740px)}}
 
 @media (prefers-reduced-motion: reduce){*{animation:none!important}}</style>
-<rect x="20" y="4" width="860" height="1" fill="#c4e4d4"/><rect class="run" x="20" y="3" width="120" height="3" fill="#00854f"/><text x="20" y="50" font-size="26" fill="#0b2e1f" font-weight="700">Pinned repositories</text></svg>
+<rect x="20" y="4" width="860" height="1" fill="#f3d3bd"/><rect class="run" x="20" y="3" width="120" height="3" fill="#d35400"/><text x="20" y="50" font-size="26" fill="#3a1400" font-weight="700">Pinned repositories</text></svg>

@@ -1,0 +1,44 @@
+{
+  "name": "Siam",
+  "role": "Web and Mobile App Developer",
+  "bio": [
+    "Fresher developer from Bangladesh.",
+    "I build frontend, backend and mobile apps."
+  ],
+  "photo": "photo.png",
+  "socials": {
+    "facebook": "",
+    "instagram": "",
+    "youtube": "",
+    "x": "",
+    "linkedin": ""
+  },
+  "stack": {
+    "Language": [
+      "JavaScript",
+      "TypeScript",
+      "Python",
+      "HTML",
+      "CSS"
+    ],
+    "Frontend": [
+      "React",
+      "Next.js",
+      "Tailwind CSS"
+    ],
+    "Backend": [
+      "Node.js",
+      "Express",
+      "MongoDB"
+    ],
+    "Mobile": [
+      "Expo",
+      "React Native"
+    ],
+    "Tools": [
+      "Git",
+      "GitHub",
+      "VS Code"
+    ]
+  }
+}
